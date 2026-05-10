@@ -1,4 +1,4 @@
-const CACHE_NAME = "gym-cycle-v22";
+const CACHE_NAME = "gym-cycle-v23";
 
 const APP_ASSETS = [
   "./",
@@ -6,6 +6,9 @@ const APP_ASSETS = [
   "./manifest.webmanifest",
   "./src/app.js",
   "./src/styles.css",
+  "./src/assets/fonts/roboto/roboto-400.ttf",
+  "./src/assets/fonts/roboto/roboto-500.ttf",
+  "./src/assets/fonts/roboto/roboto-600.ttf",
   "./src/data/seed.js",
   "./src/data/storage.js",
   "./src/domain/selectors.js",

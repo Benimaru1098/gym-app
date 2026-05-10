@@ -270,9 +270,13 @@ function generateExerciseId(muscleGroupId) {
 
 function readTemplateForm(form) {
   const name = form.elements.templateName?.value.trim() ?? "";
-  const selectedExerciseIds = [...form.querySelectorAll('input[name="exerciseIds"]:checked')].map(
-    (input) => input.value,
+  const orderedExerciseIds = [...form.querySelectorAll("[data-selected-exercise-id]")].map(
+    (item) => item.dataset.selectedExerciseId,
   );
+  const selectedExerciseIds =
+    orderedExerciseIds.length > 0
+      ? orderedExerciseIds
+      : [...form.querySelectorAll('input[name="exerciseIds"]:checked')].map((input) => input.value);
   const isDefault = Boolean(form.querySelector('input[name="isDefault"]:checked'));
 
   return {
@@ -312,6 +316,16 @@ function syncTemplateDraftFromForm(form) {
   Object.assign(state.templateDraft, readTemplateForm(form));
 }
 
+function updateTemplateDraftFromForm(form, overrides = {}) {
+  setState({
+    templateDraft: createTemplateDraft({
+      ...readTemplateForm(form),
+      error: null,
+      ...overrides,
+    }),
+  });
+}
+
 function syncExerciseDraftFromForm(form) {
   Object.assign(state.exerciseDraft, readExerciseForm(form));
 }
@@ -327,6 +341,57 @@ function showNotice(type, text) {
 
 function scrollViewToTop() {
   document.querySelector("#view")?.scrollTo({ top: 0, behavior: "auto" });
+}
+
+let templateDragState = null;
+
+function updateSelectedExerciseNumbers(list) {
+  list.querySelectorAll("[data-selected-exercise-number]").forEach((numberElement, index) => {
+    numberElement.textContent = String(index + 1);
+  });
+}
+
+function getTemplateDragAfterElement(list, clientY) {
+  const items = [...list.querySelectorAll("[data-selected-exercise-id]:not(.is-dragging)")];
+
+  return items.reduce(
+    (closest, item) => {
+      const rect = item.getBoundingClientRect();
+      const offset = clientY - rect.top - rect.height / 2;
+
+      if (offset < 0 && offset > closest.offset) {
+        return {
+          offset,
+          item,
+        };
+      }
+
+      return closest;
+    },
+    { offset: Number.NEGATIVE_INFINITY, item: null },
+  ).item;
+}
+
+function finishTemplateDrag() {
+  if (!templateDragState) {
+    return;
+  }
+
+  const { form, handle, item, list, pointerId } = templateDragState;
+
+  item.classList.remove("is-dragging");
+  list.classList.remove("is-dragging");
+  updateSelectedExerciseNumbers(list);
+  Object.assign(state.templateDraft, createTemplateDraft({
+    ...readTemplateForm(form),
+    error: null,
+  }));
+
+  try {
+    handle.releasePointerCapture(pointerId);
+  } catch {}
+
+  templateDragState = null;
 }
 
 function downloadJson(data) {
@@ -813,6 +878,38 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  if (actionButton.dataset.action === "add-template-exercise") {
+    const form = actionButton.closest("[data-template-form]");
+    const exerciseId = actionButton.dataset.exerciseId;
+
+    if (form && exerciseId) {
+      const formValues = readTemplateForm(form);
+
+      if (!formValues.selectedExerciseIds.includes(exerciseId)) {
+        updateTemplateDraftFromForm(form, {
+          selectedExerciseIds: [...formValues.selectedExerciseIds, exerciseId],
+        });
+      }
+    }
+
+    return;
+  }
+
+  if (actionButton.dataset.action === "remove-template-exercise") {
+    const form = actionButton.closest("[data-template-form]");
+    const exerciseId = actionButton.dataset.exerciseId;
+
+    if (form && exerciseId) {
+      const formValues = readTemplateForm(form);
+
+      updateTemplateDraftFromForm(form, {
+        selectedExerciseIds: formValues.selectedExerciseIds.filter((selectedExerciseId) => selectedExerciseId !== exerciseId),
+      });
+    }
+
+    return;
+  }
+
   if (actionButton.dataset.action === "open-template-muscle-group") {
     const muscleGroupId = actionButton.dataset.muscleGroupId;
 
@@ -1026,6 +1123,70 @@ document.addEventListener("click", async (event) => {
 
   if (actionButton.dataset.action === "clear-workouts") {
     await handleClearWorkoutLogs();
+  }
+});
+
+document.addEventListener("pointerdown", (event) => {
+  const handle = event.target.closest("[data-template-drag-handle]");
+
+  if (!handle || event.button > 0) {
+    return;
+  }
+
+  const item = handle.closest("[data-selected-exercise-id]");
+  const list = item?.closest("[data-selected-exercise-list]");
+  const form = item?.closest("[data-template-form]");
+
+  if (!item || !list || !form) {
+    return;
+  }
+
+  event.preventDefault();
+
+  templateDragState = {
+    form,
+    handle,
+    item,
+    list,
+    pointerId: event.pointerId,
+  };
+
+  item.classList.add("is-dragging");
+  list.classList.add("is-dragging");
+
+  try {
+    handle.setPointerCapture(event.pointerId);
+  } catch {}
+});
+
+document.addEventListener("pointermove", (event) => {
+  if (!templateDragState || event.pointerId !== templateDragState.pointerId) {
+    return;
+  }
+
+  event.preventDefault();
+
+  const { item, list } = templateDragState;
+  const afterElement = getTemplateDragAfterElement(list, event.clientY);
+
+  if (afterElement) {
+    list.insertBefore(item, afterElement);
+  } else {
+    list.appendChild(item);
+  }
+
+  updateSelectedExerciseNumbers(list);
+});
+
+document.addEventListener("pointerup", (event) => {
+  if (templateDragState && event.pointerId === templateDragState.pointerId) {
+    finishTemplateDrag();
+  }
+});
+
+document.addEventListener("pointercancel", (event) => {
+  if (templateDragState && event.pointerId === templateDragState.pointerId) {
+    finishTemplateDrag();
   }
 });
 

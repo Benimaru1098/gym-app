@@ -362,25 +362,70 @@ export function buildTemplatesForMuscleGroup(data, muscleGroupId) {
   };
 }
 
+function pushUniqueExerciseIds(target, seenExerciseIds, exerciseIds) {
+  for (const exerciseId of exerciseIds ?? []) {
+    if (!seenExerciseIds.has(exerciseId)) {
+      seenExerciseIds.add(exerciseId);
+      target.push(exerciseId);
+    }
+  }
+}
+
+function getTemplateExerciseChoiceOrder(data, muscleGroupId, template = null) {
+  const orderedExerciseIds = [];
+  const seenExerciseIds = new Set();
+
+  pushUniqueExerciseIds(orderedExerciseIds, seenExerciseIds, template?.exerciseIds);
+
+  const defaultTemplate = data.exerciseTemplates.find(
+    (item) => item.muscleGroupId === muscleGroupId && item.isDefault && !item.isArchived,
+  );
+
+  pushUniqueExerciseIds(orderedExerciseIds, seenExerciseIds, defaultTemplate?.exerciseIds);
+
+  const standardTemplate = data.exerciseTemplates.find(
+    (item) => item.muscleGroupId === muscleGroupId && isProtectedTemplate(item) && !item.isArchived,
+  );
+
+  pushUniqueExerciseIds(orderedExerciseIds, seenExerciseIds, standardTemplate?.exerciseIds);
+
+  pushUniqueExerciseIds(
+    orderedExerciseIds,
+    seenExerciseIds,
+    data.exercises
+      .filter((exercise) => exercise.muscleGroupId === muscleGroupId && !exercise.isArchived)
+      .map((exercise) => exercise.id),
+  );
+
+  return orderedExerciseIds;
+}
+
+function buildTemplateExerciseChoices(data, muscleGroupId, template = null) {
+  const exercisesById = indexById(
+    data.exercises.filter((exercise) => exercise.muscleGroupId === muscleGroupId && !exercise.isArchived),
+  );
+
+  return getTemplateExerciseChoiceOrder(data, muscleGroupId, template)
+    .map((exerciseId) => exercisesById.get(exerciseId))
+    .filter(Boolean);
+}
+
 export function buildTemplateCreationData(data, muscleGroupId) {
   const muscleGroupsById = indexById(data.muscleGroups);
 
   return {
     muscleGroup: muscleGroupsById.get(muscleGroupId) ?? null,
-    exercises: data.exercises.filter(
-      (exercise) => exercise.muscleGroupId === muscleGroupId && !exercise.isArchived,
-    ),
+    exercises: buildTemplateExerciseChoices(data, muscleGroupId),
   };
 }
 
 export function buildTemplateEditingData(data, templateId) {
   const template = data.exerciseTemplates.find((item) => item.id === templateId) ?? null;
-  const creationData = template
-    ? buildTemplateCreationData(data, template.muscleGroupId)
-    : { muscleGroup: null, exercises: [] };
+  const muscleGroupsById = indexById(data.muscleGroups);
 
   return {
-    ...creationData,
+    muscleGroup: template ? muscleGroupsById.get(template.muscleGroupId) ?? null : null,
+    exercises: template ? buildTemplateExerciseChoices(data, template.muscleGroupId, template) : [],
     template: template ? { ...template, isProtected: isProtectedTemplate(template) } : null,
   };
 }

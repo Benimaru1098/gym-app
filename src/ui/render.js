@@ -547,15 +547,52 @@ function renderMuscleTemplatesScreen(data, muscleGroupId) {
   `;
 }
 
-function renderTemplateExerciseChoice(exercise, draft) {
-  const isChecked = draft.selectedExerciseIds.includes(exercise.id);
+function renderDragGrip() {
+  return `
+    <span class="template-drag-grip" aria-hidden="true">
+      <span></span>
+      <span></span>
+      <span></span>
+      <span></span>
+    </span>
+  `;
+}
+
+function getTemplateSelectedExercises(details, draft) {
+  const exercisesById = new Map(details.exercises.map((exercise) => [exercise.id, exercise]));
+
+  return draft.selectedExerciseIds.map(
+    (exerciseId) =>
+      exercisesById.get(exerciseId) ?? {
+        id: exerciseId,
+        name: "Упражнение не найдено",
+        isMissing: true,
+      },
+  );
+}
+
+function renderSelectedTemplateExercise(exercise, index) {
+  return `
+    <div class="plan-row template-selected-item ${exercise.isMissing ? "is-missing" : ""}" data-selected-exercise-id="${escapeHtml(exercise.id)}">
+      <input type="hidden" name="exerciseIds" value="${escapeHtml(exercise.id)}" data-selected-exercise-input />
+      <button class="template-drag-handle" type="button" data-template-drag-handle aria-label="Перетащить упражнение ${escapeHtml(exercise.name)}">
+        ${renderDragGrip()}
+      </button>
+      <span class="template-selected-number" data-selected-exercise-number>${index + 1}</span>
+      <span class="template-selected-name">${escapeHtml(exercise.name)}</span>
+      <button class="template-remove-button" type="button" data-action="remove-template-exercise" data-exercise-id="${escapeHtml(exercise.id)}" aria-label="Убрать упражнение ${escapeHtml(exercise.name)}"></button>
+    </div>
+  `;
+}
+
+function renderBaseTemplateExercise(exercise, draft) {
+  const isSelected = draft.selectedExerciseIds.includes(exercise.id);
 
   return `
-    <label class="plan-row template-choice-row">
-      <input class="template-choice-input" type="checkbox" name="exerciseIds" value="${escapeHtml(exercise.id)}" ${isChecked ? "checked" : ""} />
-      <span class="template-choice-box" aria-hidden="true"></span>
+    <button class="plan-row template-base-exercise-button ${isSelected ? "is-selected" : ""}" type="button" data-action="add-template-exercise" data-exercise-id="${escapeHtml(exercise.id)}" ${isSelected ? "disabled" : ""}>
       <span class="template-choice-name">${escapeHtml(exercise.name)}</span>
-    </label>
+      ${isSelected ? `<span class="template-base-status">Добавлено</span>` : ""}
+    </button>
   `;
 }
 
@@ -569,16 +606,50 @@ function renderDefaultTemplateChoice(draft) {
   `;
 }
 
+function renderTemplateExerciseBuilder(details, draft) {
+  const selectedExercises = getTemplateSelectedExercises(details, draft);
+
+  return `
+    <section class="panel plan-section template-builder-section">
+      <div class="section-title">
+        <span>Выбранные упражнения</span>
+      </div>
+      <div class="template-builder-scroll" data-selected-exercise-list>
+        ${
+          selectedExercises.length > 0
+            ? selectedExercises.map(renderSelectedTemplateExercise).join("")
+            : `<div class="template-builder-empty">Выбери упражнения ниже</div>`
+        }
+      </div>
+    </section>
+
+    <section class="panel plan-section template-builder-section">
+      <div class="section-title">
+        <span>База упражнений</span>
+      </div>
+      <div class="template-builder-scroll">
+        <div class="template-base-list">
+          ${
+            details.exercises.length > 0
+              ? details.exercises.map((exercise) => renderBaseTemplateExercise(exercise, draft)).join("")
+              : `<div class="template-builder-empty">В базе пока нет упражнений</div>`
+          }
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function renderCreateTemplateScreen(data, muscleGroupId, draft) {
   const details = buildTemplateCreationData(data, muscleGroupId);
 
   if (!details.muscleGroup) {
     return `
       <section class="screen plan-screen">
-        <button class="back-button" type="button" data-action="go-back">Назад</button>
+        <button class="back-button" type="button" data-action="go-back">\u041d\u0430\u0437\u0430\u0434</button>
         <div class="empty-state error-state">
-          <h1>Мышечная группа не найдена</h1>
-          <p>Вернись назад и выбери группу ещё раз.</p>
+          <h1>\u041c\u044b\u0448\u0435\u0447\u043d\u0430\u044f \u0433\u0440\u0443\u043f\u043f\u0430 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430</h1>
+          <p>\u0412\u0435\u0440\u043d\u0438\u0441\u044c \u043d\u0430\u0437\u0430\u0434 \u0438 \u0432\u044b\u0431\u0435\u0440\u0438 \u0433\u0440\u0443\u043f\u043f\u0443 \u0435\u0449\u0451 \u0440\u0430\u0437.</p>
         </div>
       </section>
     `;
@@ -586,32 +657,25 @@ function renderCreateTemplateScreen(data, muscleGroupId, draft) {
 
   return `
     <section class="screen plan-screen">
-      <button class="back-button" type="button" data-action="go-back">Назад</button>
+      <button class="back-button" type="button" data-action="go-back">\u041d\u0430\u0437\u0430\u0434</button>
 
       <header class="screen-header">
-        <h1>Шаблон: ${escapeHtml(details.muscleGroup.name)}</h1>
+        <h1>\u0428\u0430\u0431\u043b\u043e\u043d: ${escapeHtml(details.muscleGroup.name)}</h1>
       </header>
 
       <form class="template-form" data-template-form>
         <label class="form-field">
-          <input class="form-input" type="text" name="templateName" placeholder="Название шаблона" value="${escapeHtml(draft.name)}" autocomplete="off" />
+          <input class="form-input" type="text" name="templateName" placeholder="\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0448\u0430\u0431\u043b\u043e\u043d\u0430" value="${escapeHtml(draft.name)}" autocomplete="off" />
         </label>
 
         <div class="template-choice-list">
           ${renderDefaultTemplateChoice(draft)}
         </div>
 
-        <section class="panel plan-section">
-          <div class="section-title">
-            <span>Упражнения</span>
-          </div>
-          <div class="template-choice-list">
-            ${details.exercises.map((exercise) => renderTemplateExerciseChoice(exercise, draft)).join("")}
-          </div>
-        </section>
+        ${renderTemplateExerciseBuilder(details, draft)}
 
         <button class="action-button" type="submit">
-          <span>Сохранить шаблон</span>
+          <span>\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0448\u0430\u0431\u043b\u043e\u043d</span>
         </button>
       </form>
     </section>
@@ -624,25 +688,25 @@ function renderEditTemplateScreen(data, templateId, draft) {
   if (!details.muscleGroup || !details.template) {
     return `
       <section class="screen plan-screen">
-        <button class="back-button" type="button" data-action="go-back">Назад</button>
+        <button class="back-button" type="button" data-action="go-back">\u041d\u0430\u0437\u0430\u0434</button>
         <div class="empty-state error-state">
-          <h1>Шаблон не найден</h1>
-          <p>Вернись назад и выбери шаблон ещё раз.</p>
+          <h1>\u0428\u0430\u0431\u043b\u043e\u043d \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d</h1>
+          <p>\u0412\u0435\u0440\u043d\u0438\u0441\u044c \u043d\u0430\u0437\u0430\u0434 \u0438 \u0432\u044b\u0431\u0435\u0440\u0438 \u0448\u0430\u0431\u043b\u043e\u043d \u0435\u0449\u0451 \u0440\u0430\u0437.</p>
         </div>
       </section>
     `;
   }
 
   const templateNameInput = details.template.isProtected
-    ? `<input class="form-input" type="text" name="templateName" placeholder="Название шаблона" value="${escapeHtml(details.template.name)}" autocomplete="off" readonly aria-readonly="true" />`
-    : `<input class="form-input" type="text" name="templateName" placeholder="Название шаблона" value="${escapeHtml(draft.name)}" autocomplete="off" />`;
+    ? `<input class="form-input" type="text" name="templateName" placeholder="\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0448\u0430\u0431\u043b\u043e\u043d\u0430" value="${escapeHtml(details.template.name)}" autocomplete="off" readonly aria-readonly="true" />`
+    : `<input class="form-input" type="text" name="templateName" placeholder="\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0448\u0430\u0431\u043b\u043e\u043d\u0430" value="${escapeHtml(draft.name)}" autocomplete="off" />`;
 
   return `
     <section class="screen plan-screen">
-      <button class="back-button" type="button" data-action="go-back">Назад</button>
+      <button class="back-button" type="button" data-action="go-back">\u041d\u0430\u0437\u0430\u0434</button>
 
       <header class="screen-header">
-        <h1>Шаблон: ${escapeHtml(details.muscleGroup.name)}</h1>
+        <h1>\u0428\u0430\u0431\u043b\u043e\u043d: ${escapeHtml(details.muscleGroup.name)}</h1>
       </header>
 
       <form class="template-form" data-template-form>
@@ -654,24 +718,17 @@ function renderEditTemplateScreen(data, templateId, draft) {
           ${renderDefaultTemplateChoice(draft)}
         </div>
 
-        <section class="panel plan-section">
-          <div class="section-title">
-            <span>Упражнения</span>
-          </div>
-          <div class="template-choice-list">
-            ${details.exercises.map((exercise) => renderTemplateExerciseChoice(exercise, draft)).join("")}
-          </div>
-        </section>
+        ${renderTemplateExerciseBuilder(details, draft)}
 
         <button class="action-button" type="submit">
-          <span>Сохранить шаблон</span>
+          <span>\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0448\u0430\u0431\u043b\u043e\u043d</span>
         </button>
         ${
           details.template.isProtected
             ? ""
             : `
               <button class="action-button danger-action" type="button" data-action="delete-template" data-template-id="${escapeHtml(details.template.id)}">
-                <span>Удалить шаблон</span>
+                <span>\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0448\u0430\u0431\u043b\u043e\u043d</span>
               </button>
             `
         }

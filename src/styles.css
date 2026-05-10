@@ -867,6 +867,173 @@ h2 {
   gap: 8px;
 }
 
+.template-builder-section {
+  gap: 10px;
+}
+
+.template-builder-scroll {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  height: clamp(178px, 28vh, 236px);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.template-builder-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.template-builder-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.template-builder-empty {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.template-base-list {
+  display: grid;
+  gap: 8px;
+}
+
+.template-selected-item {
+  display: grid;
+  grid-template-columns: 28px 24px minmax(0, 1fr) 32px;
+  gap: 8px;
+  min-height: 54px;
+  padding: 9px 10px;
+}
+
+.template-selected-item.is-dragging {
+  border-color: var(--accent);
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.template-selected-item.is-missing {
+  border-color: var(--danger-line);
+}
+
+.template-drag-handle,
+.template-remove-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  padding: 0;
+}
+
+.template-drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.template-drag-handle:active {
+  cursor: grabbing;
+}
+
+.template-drag-grip {
+  display: grid;
+  grid-template-columns: repeat(2, 5px);
+  grid-template-rows: repeat(2, 5px);
+  gap: 4px;
+}
+
+.template-drag-grip span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.template-selected-number {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.template-selected-name,
+.template-base-exercise-button .template-choice-name {
+  min-width: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.template-selected-name {
+  flex: 1 1 auto;
+}
+
+.template-selected-item.is-missing .template-selected-name {
+  color: var(--danger);
+}
+
+.template-remove-button {
+  position: relative;
+}
+
+.template-remove-button::before,
+.template-remove-button::after {
+  position: absolute;
+  width: 15px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--text);
+  content: "";
+}
+
+.template-remove-button::before {
+  transform: rotate(45deg);
+}
+
+.template-remove-button::after {
+  transform: rotate(-45deg);
+}
+
+.template-base-exercise-button {
+  width: 100%;
+  justify-content: space-between;
+  color: var(--text);
+  text-align: left;
+}
+
+.template-base-exercise-button.is-selected {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.template-base-exercise-button:disabled {
+  opacity: 1;
+}
+
+.template-base-status {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .template-choice-row {
   position: relative;
   min-height: 50px;

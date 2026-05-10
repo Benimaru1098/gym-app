@@ -1,4 +1,4 @@
-const CACHE_NAME = "gym-cycle-v23";
+const CACHE_NAME = "gym-cycle-v25";
 
 const APP_ASSETS = [
   "./",
